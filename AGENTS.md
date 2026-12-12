@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Deploy target is the owner's VPS (Node), not Lovable hosting: build with `NITRO_PRESET=node-server`; `deploy/install.sh` is the single install/update path. Why: the owner requires self-hosting next to another site.
+- Data lives only in the VPS PostgreSQL via `pg` (`src/lib/db.server.ts`, schema in `db/schema.sql`, idempotent). Never add Supabase or Lovable Cloud. Why: explicit owner requirement.
+- Node-only APIs (`child_process`, `fs`) are allowed in `*.server.ts` and server routes because of the Node target.
+- No secrets or admin password in the repo; the installer generates them into `/var/www/<domain>/.env` and prompts for the admin password.
+- A payment is marked paid only after `payment_check` at InfinitePay confirms it (`confirmPayment`); webhook and redirect params are never trusted alone. Why: the webhook is unsigned.

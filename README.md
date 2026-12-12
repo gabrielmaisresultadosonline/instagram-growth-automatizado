@@ -1,29 +1,33 @@
-# Welcome to your Lovable project
+# Acessar (acessar.click)
 
-This project was built with [Lovable](https://lovable.dev).
+Página de vendas, cadastro em etapas, pagamento pela InfinitePay e painel `/admin`.
+Roda em uma VPS Ubuntu 24.04 LTS com PostgreSQL local.
 
-## Build with Lovable
+## Instalação na VPS (comando único)
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+1. Troque `SEU_USUARIO/SEU_REPOSITORIO` pelo seu repositório do GitHub em `deploy/install.sh`
+   (variável `REPO_URL`) e no comando abaixo.
+2. Aponte o registro A de `acessar.click` (e `www`) para o IP da VPS.
+3. No terminal da Hostinger, como root:
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+curl -fsSL https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/deploy/install.sh | sudo bash
 ```
 
-## Built with
+O instalador pede a senha do painel `/admin` (ela não fica no GitHub), e depois configura tudo:
+pasta própria em `/var/www/acessar.click`, banco e usuário PostgreSQL exclusivos (`acessar_click`),
+Node.js exclusivo do projeto, serviço `acessar-click`, site no nginx e SSL.
+Nada do outro site ou dos outros bancos do servidor é alterado.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+Para atualizar depois de mudar o código, rode o mesmo comando de novo. Dados e senhas são mantidos.
+
+Para trocar a senha do admin:
+
+```bash
+cd /var/www/acessar.click/app && set -a && . ../.env && set +a && \
+  ADMIN_EMAIL=mro@gmail.com ADMIN_PASSWORD='nova-senha' ../runtime/node/bin/node scripts/create-admin.mjs
+```
+
+## Variáveis (`/var/www/acessar.click/.env`)
+
+`DATABASE_URL`, `SESSION_SECRET`, `SITE_URL`, `INFINITEPAY_HANDLE`, `MEDIA_DIR`, `PORT`, `HOST`.
