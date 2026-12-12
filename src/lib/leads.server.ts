@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { query } from "./db.server";
 import { checkPayment, createCheckoutLink } from "./infinitepay.server";
+import { sendPurchaseEvent } from "./meta.server";
 import { getPlan, isPaymentValid, type LeadStatus } from "./plans";
 
 type LeadRow = {
@@ -15,6 +16,18 @@ type LeadRow = {
   checkout_url: string | null;
   invoice_slug: string | null;
   transaction_nsu: string | null;
+  amount_cents: number | null;
+  fbp: string | null;
+  fbc: string | null;
+  client_ip: string | null;
+  user_agent: string | null;
+};
+
+export type Tracking = {
+  fbp: string | null;
+  fbc: string | null;
+  clientIp: string | null;
+  userAgent: string | null;
 };
 
 export async function createLead(instagram: string): Promise<string> {
@@ -44,6 +57,7 @@ export async function updateLeadField(
 export async function startCheckout(
   id: string,
   planId: string,
+  tracking: Tracking,
 ): Promise<{ url: string } | { alreadyPaid: true; orderNsu: string } | { error: string }> {
   const plan = getPlan(planId);
   if (!plan) return { error: "Plano inválido" };
@@ -65,9 +79,13 @@ export async function startCheckout(
   });
   await query(
     `UPDATE leads SET plan_id = $2, amount_cents = $3, order_nsu = $4, checkout_url = $5,
-       status = 'aguardando', updated_at = now()
+       status = 'aguardando', fbp = $6, fbc = $7, client_ip = $8, user_agent = $9,
+       updated_at = now()
      WHERE id = $1`,
-    [id, plan.id, plan.priceCents, orderNsu, url],
+    [
+      id, plan.id, plan.priceCents, orderNsu, url,
+      tracking.fbp, tracking.fbc, tracking.clientIp, tracking.userAgent,
+    ],
   );
   return { url };
 }
@@ -112,13 +130,15 @@ export async function confirmPayment(input: {
 
   const receipt =
     input.receiptUrl && /^https:\/\//.test(input.receiptUrl) ? input.receiptUrl.slice(0, 500) : null;
-  await query(
+  const updated = await query<LeadRow>(
     `UPDATE leads SET status = 'pago', paid_at = now(), transaction_nsu = $2, invoice_slug = $3,
        capture_method = $4, paid_amount_cents = $5, receipt_url = COALESCE($6, receipt_url),
        updated_at = now()
-     WHERE id = $1 AND status = 'aguardando'`,
+     WHERE id = $1 AND status = 'aguardando' RETURNING *`,
     [lead.id, transactionNsu, slug, check.capture_method ?? null, check.paid_amount ?? null, receipt],
   );
+  // Só quem de fato mudou para "pago" dispara a compra, então ela é enviada uma única vez.
+  if (updated[0]) void sendPurchaseEvent(updated[0]);
   return "paid";
 }
 
@@ -126,6 +146,7 @@ export async function getOrderStatus(orderNsu: string): Promise<{
   paid: boolean;
   firstName: string | null;
   checkoutUrl: string | null;
+  amountCents: number | null;
 } | null> {
   const rows = await query<LeadRow>("SELECT * FROM leads WHERE order_nsu = $1", [orderNsu]);
   const lead = rows[0];
@@ -135,5 +156,6 @@ export async function getOrderStatus(orderNsu: string): Promise<{
     paid,
     firstName: lead.full_name?.split(" ")[0] ?? null,
     checkoutUrl: paid ? null : lead.checkout_url,
+    amountCents: lead.amount_cents,
   };
 }

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getCookie, getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import {
@@ -53,7 +54,12 @@ export const payNow = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ leadId: idSchema, planId: z.string().max(40) }).parse(d))
   .handler(async ({ data }) => {
     try {
-      return await startCheckout(data.leadId, data.planId);
+      return await startCheckout(data.leadId, data.planId, {
+        fbp: getCookie("_fbp")?.slice(0, 200) ?? null,
+        fbc: getCookie("_fbc")?.slice(0, 500) ?? null,
+        clientIp: getRequestIP({ xForwardedFor: true }) ?? null,
+        userAgent: getRequestHeader("user-agent")?.slice(0, 500) ?? null,
+      });
     } catch (error) {
       console.error("[checkout]", error);
       return { error: "Não foi possível gerar o pagamento. Tente novamente em instantes." };
@@ -79,5 +85,13 @@ export const checkOrder = createServerFn({ method: "POST" })
       console.error("[checkOrder]", error);
     }
     const status = await getOrderStatus(data.orderNsu);
-    return status ?? { paid: false, firstName: null, checkoutUrl: null, notFound: true as const };
+    return (
+      status ?? {
+        paid: false,
+        firstName: null,
+        checkoutUrl: null,
+        amountCents: null,
+        notFound: true as const,
+      }
+    );
   });

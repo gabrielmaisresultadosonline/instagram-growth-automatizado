@@ -1,4 +1,5 @@
 import { query } from "./db.server";
+import { sendPurchaseEvent, type PurchaseLead } from "./meta.server";
 import type { LeadStatus } from "./plans";
 
 export type AdminLead = {
@@ -91,11 +92,13 @@ export async function setLeadStatus(id: string, action: "ativar" | "desativar" |
       [id],
     );
   } else {
-    await query(
+    const updated = await query<PurchaseLead>(
       `UPDATE leads SET status = 'pago', paid_at = now(), updated_at = now()
-       WHERE id = $1 AND status IN ('cadastro', 'aguardando')`,
+       WHERE id = $1 AND status IN ('cadastro', 'aguardando') RETURNING *`,
       [id],
     );
+    // Pagamento confirmado à mão também conta como compra, quando há plano escolhido.
+    if (updated[0]?.amount_cents) void sendPurchaseEvent(updated[0]);
   }
 }
 

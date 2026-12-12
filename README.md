@@ -5,16 +5,16 @@ Roda em uma VPS Ubuntu 24.04 LTS com PostgreSQL local.
 
 ## Instalação na VPS (comando único)
 
-1. Troque `SEU_USUARIO/SEU_REPOSITORIO` pelo seu repositório do GitHub em `deploy/install.sh`
-   (variável `REPO_URL`) e no comando abaixo.
+1. Envie este projeto para o repositório do GitHub (ele precisa estar público para o comando abaixo).
 2. Aponte o registro A de `acessar.click` (e `www`) para o IP da VPS.
 3. No terminal da Hostinger, como root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/gabrielmaisresultadosonline/instagram-growth-automatizado/main/deploy/install.sh | sudo bash
 ```
 
-O instalador pede a senha do painel `/admin` (ela não fica no GitHub), e depois configura tudo:
+O instalador pede a senha do painel `/admin` e o token do Pixel do Facebook (eles não ficam no GitHub),
+e depois configura tudo:
 pasta própria em `/var/www/acessar.click`, banco e usuário PostgreSQL exclusivos (`acessar_click`),
 Node.js exclusivo do projeto, serviço `acessar-click`, site no nginx e SSL.
 Nada do outro site ou dos outros bancos do servidor é alterado.
@@ -30,4 +30,4 @@ cd /var/www/acessar.click/app && set -a && . ../.env && set +a && \
 
 ## Variáveis (`/var/www/acessar.click/.env`)
 
-`DATABASE_URL`, `SESSION_SECRET`, `SITE_URL`, `INFINITEPAY_HANDLE`, `MEDIA_DIR`, `PORT`, `HOST`.
+`DATABASE_URL`, `SESSION_SECRET`, `SITE_URL`, `INFINITEPAY_HANDLE`, `META_ACCESS_TOKEN`, `MEDIA_DIR`, `PORT`, `HOST`.

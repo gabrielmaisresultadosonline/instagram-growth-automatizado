@@ -36,3 +36,4 @@ use the editor.
 - Node-only APIs (`child_process`, `fs`) are allowed in `*.server.ts` and server routes because of the Node target.
 - No secrets or admin password in the repo; the installer generates them into `/var/www/<domain>/.env` and prompts for the admin password.
 - A payment is marked paid only after `payment_check` at InfinitePay confirms it (`confirmPayment`); webhook and redirect params are never trusted alone. Why: the webhook is unsigned.
+- Meta Purchase is sent server-side (`sendPurchaseEvent`) only when a lead row actually transitions to `pago`, with `event_id = order_nsu` so the browser Pixel event dedupes. `META_ACCESS_TOKEN` lives only in the VPS `.env`.

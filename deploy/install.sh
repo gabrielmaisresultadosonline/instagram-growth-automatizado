@@ -2,7 +2,7 @@
 # Instalador do Acessar para VPS Ubuntu 24.04 LTS (Hostinger).
 #
 # Comando único (como root):
-#   curl -fsSL https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/deploy/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/gabrielmaisresultadosonline/instagram-growth-automatizado/main/deploy/install.sh | sudo bash
 #
 # Tudo fica isolado do que já existe no servidor:
 #   - pasta própria:            /var/www/acessar.click
@@ -14,10 +14,9 @@
 # Pode ser executado de novo a qualquer momento: atualiza o código e mantém dados e senhas.
 set -euo pipefail
 
-# ====== ALTERE AQUI o endereço do seu repositório no GitHub ======
-REPO_URL="${REPO_URL:-https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git}"
+# Repositório do projeto no GitHub.
+REPO_URL="${REPO_URL:-https://github.com/gabrielmaisresultadosonline/instagram-growth-automatizado.git}"
 REPO_BRANCH="${REPO_BRANCH:-main}"
-# =================================================================
 
 DOMAIN="${DOMAIN:-acessar.click}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-mro@gmail.com}"
@@ -37,9 +36,6 @@ say() { printf '\n\033[1;35m==>\033[0m %s\n' "$*"; }
 fail() { printf '\n\033[1;31mERRO:\033[0m %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || fail "Execute como root (use sudo)."
-case "$REPO_URL" in
-  *SEU_USUARIO*) fail "Defina o endereço do GitHub: edite REPO_URL em deploy/install.sh ou rode com REPO_URL=https://github.com/usuario/repositorio.git antes do comando." ;;
-esac
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -52,6 +48,15 @@ if [ "$FIRST_INSTALL" -eq 1 ] && [ -z "${ADMIN_PASSWORD:-}" ]; then
   IFS= read -rs ADMIN_PASSWORD < /dev/tty
   printf '\n' > /dev/tty
   [ "${#ADMIN_PASSWORD}" -ge 6 ] || fail "A senha precisa ter pelo menos 6 caracteres."
+fi
+
+# ---------- Token do Facebook (API de Conversões; também não fica no GitHub) ----------
+ASK_META=0
+if [ ! -f "$ENV_FILE" ] || ! grep -q '^META_ACCESS_TOKEN=' "$ENV_FILE"; then ASK_META=1; fi
+if [ "$ASK_META" -eq 1 ] && [ -z "${META_ACCESS_TOKEN:-}" ] && [ -r /dev/tty ]; then
+  printf 'Token de acesso do Pixel do Facebook (Enter para deixar sem): ' > /dev/tty
+  IFS= read -rs META_ACCESS_TOKEN < /dev/tty
+  printf '\n' > /dev/tty
 fi
 
 # ---------- Pacotes ----------
@@ -145,6 +150,9 @@ INFINITEPAY_HANDLE=${INFINITEPAY_HANDLE}
 MEDIA_DIR=${MEDIA_DIR}
 ENV
   umask 022
+fi
+if [ "$ASK_META" -eq 1 ]; then
+  printf 'META_ACCESS_TOKEN=%s\n' "${META_ACCESS_TOKEN:-}" >> "$ENV_FILE"
 fi
 chmod 600 "$ENV_FILE"
 set -a; . "$ENV_FILE"; set +a

@@ -10,6 +10,7 @@ import { PlanCard } from "@/components/PlanCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { payNow, saveFullName, saveInstagram, saveWhatsapp } from "@/lib/leads.functions";
+import { trackPixel } from "@/lib/pixel";
 import { PLANS, getPlan } from "@/lib/plans";
 
 const STORAGE_KEY = "acessar-cadastro";
@@ -104,6 +105,7 @@ function Cadastro() {
         const res = await saveWhatsappFn({ data: { leadId, whatsapp } });
         if (!res.ok) throw new Error(res.error);
         persist({ leadId, step: 3 });
+        trackPixel("Lead");
       } else {
         const res = await payNowFn({ data: { leadId, planId } });
         if ("error" in res) throw new Error(res.error);
@@ -112,6 +114,10 @@ function Cadastro() {
           await navigate({ to: "/obrigado", search: { order_nsu: res.orderNsu } });
           return;
         }
+        trackPixel("InitiateCheckout", {
+          currency: "BRL",
+          value: (getPlan(planId)?.priceCents ?? 0) / 100,
+        });
         setRedirecting(true);
         window.location.href = res.url;
       }

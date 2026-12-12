@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { checkOrder } from "@/lib/leads.functions";
+import { trackPixel } from "@/lib/pixel";
 
 type ReturnSearch = {
   order_nsu?: string;
@@ -68,8 +69,14 @@ function Obrigado() {
   const notFound = orderNsu === null || (data !== undefined && "notFound" in data);
 
   useEffect(() => {
-    if (paid) localStorage.removeItem("acessar-cadastro");
-  }, [paid]);
+    if (!paid || !orderNsu) return;
+    localStorage.removeItem("acessar-cadastro");
+    // Compra aprovada no Pixel, uma única vez por pedido neste navegador.
+    const key = `acessar-compra-${orderNsu}`;
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+    trackPixel("Purchase", { currency: "BRL", value: (data?.amountCents ?? 0) / 100 }, orderNsu);
+  }, [paid, orderNsu, data?.amountCents]);
 
   return (
     <div className="bg-aurora flex min-h-screen flex-col">

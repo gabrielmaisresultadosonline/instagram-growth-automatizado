@@ -36,3 +36,9 @@ CREATE TABLE IF NOT EXISTS settings (
   value jsonb NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Dados usados para o Facebook reconhecer a compra (API de Conversões).
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS fbp text;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS fbc text;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS client_ip text;
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS user_agent text;

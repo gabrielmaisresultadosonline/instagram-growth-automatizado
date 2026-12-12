@@ -1,4 +1,4 @@
 # Roadmap
 
-- [ ] Depende do dono: trocar `SEU_USUARIO/SEU_REPOSITORIO` em `deploy/install.sh` e no comando de instalação pelo repositório real do GitHub.
-- [ ] Depende do dono: rodar o instalador na VPS e fazer um pagamento real de teste para confirmar o reconhecimento automático da InfinitePay.
+- [ ] Depende do dono: enviar o projeto para o GitHub (repositório público) e rodar o instalador na VPS.
+- [ ] Depende do dono: fazer um pagamento real de teste para confirmar o reconhecimento automático da InfinitePay e o evento de compra no Facebook.
